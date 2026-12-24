@@ -20,6 +20,13 @@ const envSchema = z.object({
   DB_PASSWORD: z.string().default(""),
 
   DB_NAME: z.string().default("martify"),
+  
+  JWT_ACCESS_SECRET: z.string().min(32),
+
+JWT_ACCESS_EXPIRES_IN: z
+  .string()
+  .regex(/^[1-9]\d*[smhd]$/)
+  .default("15m"),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

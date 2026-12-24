@@ -7,6 +7,7 @@ import type {
 
 interface AppError extends Error {
   statusCode?: number;
+  details?: unknown;
 }
 
 export function errorHandler(
@@ -21,9 +22,14 @@ export function errorHandler(
 
   res.status(statusCode).json({
     success: false,
+
     message:
       statusCode === 500
         ? "Internal server error"
         : err.message,
+
+    ...(err.details !== undefined && {
+      errors: err.details,
+    }),
   });
 }
