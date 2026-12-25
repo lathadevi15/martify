@@ -9,7 +9,11 @@ import type {
   LoginCredentials,
   RegisterCredentials,
 } from "../types/auth";
-
+// Holds an ongoing refresh request so concurrent callers
+// can share the same request.
+let refreshPromise: Promise<
+  ApiResponse<AuthSessionData>
+> | null = null;
 // Customer registration
 export const register = async (
   credentials: RegisterCredentials
@@ -33,14 +37,19 @@ export const login = async (
 };
 
 // Refresh access token
+// Refresh access token with single-flight protection
 export const refreshSession = async () => {
-  const response = await api.post<
-    ApiResponse<AuthSessionData>
-  >("/auth/refresh");
+  if (!refreshPromise) {
+    refreshPromise = api
+      .post<ApiResponse<AuthSessionData>>("/auth/refresh")
+      .then((response) => response.data)
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
 
-  return response.data;
+  return refreshPromise;
 };
-
 // Logout
 export const logout = async () => {
   const response = await api.post<ApiMessageResponse>(
