@@ -20,6 +20,11 @@ import {
   refreshSession,
 } from "../services/auth.api";
 
+import {
+  setAccessToken as setAccessTokenStore,
+  subscribeToAccessToken,
+} from "../services/tokenStore";
+
 interface AuthContextType {
   user: AuthUser | null;
   accessToken: string | null;
@@ -44,44 +49,54 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [isLoading, setIsLoading] = useState(true);
 
   const isAuthenticated = user !== null && accessToken !== null;
+const login = async (credentials: LoginCredentials) => {
+  const response = await loginApi(credentials);
+  const session = response.data;
 
-  const login = async (credentials: LoginCredentials) => {
-    const response = await loginApi(credentials);
-    const session = response.data;
-
-    setUser(session.user);
-    setAccessToken(session.accessToken);
-  };
-
+  setUser(session.user);
+  setAccessToken(session.accessToken);
+  setAccessTokenStore(session.accessToken);
+};
   const register = async (credentials: RegisterCredentials) => {
-    const response = await registerApi(credentials);
-    const session = response.data;
+  const response = await registerApi(credentials);
+  const session = response.data;
 
-    setUser(session.user);
-    setAccessToken(session.accessToken);
-  };
+  setUser(session.user);
+  setAccessToken(session.accessToken);
+  setAccessTokenStore(session.accessToken);
+};
 
   const logout = async () => {
-    try {
-      await logoutApi();
-    } finally {
-      setUser(null);
-      setAccessToken(null);
-    }
-  };
+  try {
+    await logoutApi();
+  } finally {
+    setUser(null);
+    setAccessToken(null);
+    setAccessTokenStore(null);
+  }
+};
 
+useEffect(() => {
+  const unsubscribe = subscribeToAccessToken((token) => {
+    setAccessToken(token);
+  });
+
+  return unsubscribe;
+}, []);
   useEffect(() => {
     const initializeAuth = async () => {
       try {
-        const response = await refreshSession();
-        const session = response.data;
+       const response = await refreshSession();
+const session = response.data;
 
-        setUser(session.user);
-        setAccessToken(session.accessToken);
-      } catch {
-        setUser(null);
-        setAccessToken(null);
-      } finally {
+setUser(session.user);
+setAccessToken(session.accessToken);
+setAccessTokenStore(session.accessToken);
+    } catch {
+  setUser(null);
+  setAccessToken(null);
+  setAccessTokenStore(null);
+} finally {
         setIsLoading(false);
       }
     };
